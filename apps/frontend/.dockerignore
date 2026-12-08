@@ -1,0 +1,14 @@
+node_modules
+build
+.git
+.github
+.env
+*.env
+.env.*
+deployment
+*.md
+*.svg
+frontend.txt
+gcp-key.json
+.idea
+.vscode

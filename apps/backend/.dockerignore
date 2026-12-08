@@ -1,0 +1,10 @@
+# Keep secrets, VCS data and build output out of the build context
+.env
+*.env
+target
+*.md
+*.svg
+gcp-key.json
+*-key.json
+.idea
+.vscode

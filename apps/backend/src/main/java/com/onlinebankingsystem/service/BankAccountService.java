@@ -1,0 +1,27 @@
+package com.onlinebankingsystem.service;
+
+import java.util.List;
+
+import com.onlinebankingsystem.entity.BankAccount;
+
+public interface BankAccountService {
+	
+	BankAccount addBankAccount(BankAccount bankAccount);
+	BankAccount updateBankAccount(BankAccount bankAccount);
+	BankAccount getBankAccountById(int bankAccountId);
+	List<BankAccount> getAllBankAccouts();
+	BankAccount findByUserAndStatus(int userId, String status);
+	BankAccount findByAccountId(int accountId);
+	BankAccount findByAccountIdForUpdate(int accountId);
+	/** Row-locks an already-loaded account and reloads its current state from the DB. */
+	BankAccount lockForUpdate(BankAccount bankAccount);
+	List<BankAccount> getByBank(int bankId);
+	List<BankAccount> getByBankAndStatus(int bankId, String status);
+	List<BankAccount> getByStatus(String status);
+	BankAccount findByNumberAndIfscCodeAndBankAndStatus(String accNumber, String ifscCode, int bankId, String Status);
+	List<BankAccount> getByNumberContainingIgnoreCaseAndBank(String accountNumber, int bankId);
+	BankAccount getBankAccountByUser(int userId);
+	BankAccount findByNumberAndIfscCodeAndStatus(String accNumber, String ifscCode, String Status);
+	List<BankAccount> getByNumberContainingIgnoreCase(String accountNumber);
+
+}
