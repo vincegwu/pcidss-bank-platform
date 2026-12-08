@@ -1,0 +1,8 @@
+# gitleaks configuration (used by .github/workflows/security.yml)
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Known test fixtures only -- never allow-list real secrets"
+# base64 of "test-only-..." : the JWT key in apps/backend/src/test/resources/application.properties
+regexes = ['''^dGVzdC1vbmx5''']

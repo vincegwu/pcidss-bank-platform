@@ -1,0 +1,11 @@
+# Reviewed false positives only. Each entry needs a justification and a reviewer.
+
+# AVD-GCP-0015 "Database instance does not require TLS": the check looks for the removed
+# require_ssl attribute. modules/cloudsql sets ip_configuration.ssl_mode = "ENCRYPTED_ONLY"
+# (its replacement; stricter) and the backend connects with sslMode=REQUIRED.
+AVD-GCP-0015
+
+# AVD-GCP-0048 "legacy metadata endpoints": evaluated against the cluster's default node
+# pool, which is removed (remove_default_node_pool = true). The real node pool sets
+# metadata.disable-legacy-endpoints = "true" and workload_metadata_config GKE_METADATA.
+AVD-GCP-0048

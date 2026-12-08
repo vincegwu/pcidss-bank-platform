@@ -1,0 +1,47 @@
+# ---- secrets: never commit (PCI DSS req. 3/8). Secrets live in GCP Secret Manager.
+.env
+*.env
+.env.*
+*.pem
+*.key
+*-key.json
+gcp-key.json
+gha-creds-*.json
+*secret*.yaml
+!gitops/**/*secret*.yaml
+!**/*secret*.example.yaml
+
+# ---- terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+crash.log
+crash.*.log
+*.tfplan
+tfplan
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+.terraformrc
+terraform.rc
+ci.auto.tfvars
+env.auto.tfvars
+# keep: .terraform.lock.hcl and infra/terraform/environments/envs/*.tfvars (no secrets)
+
+# ---- backend
+apps/backend/target/
+apps/backend/*.log
+
+# ---- frontend
+apps/frontend/node_modules/
+apps/frontend/build/
+apps/frontend/coverage/
+npm-debug.log*
+
+# ---- editors / OS
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
