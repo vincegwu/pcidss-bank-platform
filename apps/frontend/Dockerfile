@@ -21,7 +21,7 @@ ENV REACT_APP_API_URL=${REACT_APP_API_URL} \
 RUN npm run build
 
 # ---- runtime stage: static files served by unprivileged nginx (uid 101, port 8080) ----
-FROM nginxinc/nginx-unprivileged:1.27-alpine
+FROM nginxinc/nginx-unprivileged:1.31-alpine
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/build /usr/share/nginx/html
 EXPOSE 8080
