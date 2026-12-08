@@ -1,5 +1,5 @@
 # ---- build stage: compile the React app into static files ----
-FROM node:22-alpine AS build
+FROM node:26-alpine AS build
 WORKDIR /app
 
 # install exactly what package-lock.json pins (no ad-hoc installs / audit fix --force)
