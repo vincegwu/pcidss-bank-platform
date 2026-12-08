@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1.7
 # ---------- Build stage ----------
-FROM maven:3.9.9-eclipse-temurin-21 AS build
+FROM maven:3.10.0-eclipse-temurin-27 AS build
 WORKDIR /build
 
 # Resolve dependencies first so this layer is cached until pom.xml changes
