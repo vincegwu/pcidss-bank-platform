@@ -15,7 +15,7 @@ RUN --mount=type=cache,target=/root/.m2 mvn -B -q package -DskipTests \
     && java -Djarmode=tools -jar /build/app.jar extract --layers --launcher --destination /build/extracted
 
 # ---------- Runtime stage ----------
-FROM eclipse-temurin:21-jre-noble
+FROM eclipse-temurin:25-jre-noble
 
 # Run as an unprivileged user (UID matches the Kubernetes securityContext)
 RUN groupadd --system --gid 10001 app \
