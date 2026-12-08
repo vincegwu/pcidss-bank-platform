@@ -1,0 +1,92 @@
+# Persistent trace storage for staging/prod (managed by the ECK operator).
+# HTTP is plain inside the cluster; access is limited to Zipkin and the operator by
+# NetworkPolicy. Index replicas/shards and node count are set per environment.
+apiVersion: elasticsearch.k8s.elastic.co/v1
+kind: Elasticsearch
+metadata:
+  name: zipkin-es
+  namespace: observability
+spec:
+  version: 8.19.27
+  http:
+    tls:
+      selfSignedCertificate:
+        disabled: true
+  nodeSets:
+    - name: default
+      count: 1
+      config:
+        node.store.allow_mmap: false        # no privileged sysctl init container
+        ingest.geoip.downloader.enabled: false
+        xpack.ml.enabled: false
+      podTemplate:
+        metadata:
+          labels: { app: zipkin-es }
+        spec:
+          automountServiceAccountToken: false
+          containers:
+            - name: elasticsearch
+              resources:
+                requests: { cpu: 500m, memory: 2Gi }
+                limits: { memory: 2Gi }
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities: { drop: ["ALL"] }
+      volumeClaimTemplates:
+        - metadata:
+            name: elasticsearch-data
+          spec:
+            accessModes: ["ReadWriteOnce"]
+            storageClassName: premium-rwo
+            resources:
+              requests:
+                storage: 20Gi
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: zipkin-es
+  namespace: observability
+spec:
+  podSelector:
+    matchLabels:
+      elasticsearch.k8s.elastic.co/cluster-name: zipkin-es
+  policyTypes: ["Ingress", "Egress"]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: { app: zipkin }
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: elastic-system }
+      ports:
+        - { protocol: TCP, port: 9200 }
+    - from:
+        - podSelector:
+            matchLabels:
+              elasticsearch.k8s.elastic.co/cluster-name: zipkin-es
+      ports:
+        - { protocol: TCP, port: 9300 }
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              elasticsearch.k8s.elastic.co/cluster-name: zipkin-es
+      ports:
+        - { protocol: TCP, port: 9300 }
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: zipkin-egress-es
+  namespace: observability
+spec:
+  podSelector:
+    matchLabels: { app: zipkin }
+  policyTypes: ["Egress"]
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              elasticsearch.k8s.elastic.co/cluster-name: zipkin-es
+      ports:
+        - { protocol: TCP, port: 9200 }

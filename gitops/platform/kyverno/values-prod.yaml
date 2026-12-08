@@ -1,0 +1,6 @@
+admissionController:
+  replicas: 3
+  rbac:
+    serviceAccount:
+      annotations:
+        iam.gke.io/gcp-service-account: kyverno-prod@__PROD_PROJECT_ID__.iam.gserviceaccount.com

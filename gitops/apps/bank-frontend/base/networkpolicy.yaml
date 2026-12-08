@@ -1,0 +1,16 @@
+# in: 8080 from the Google load balancer and its health checkers. out: nothing (static files).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: bank-frontend
+spec:
+  podSelector:
+    matchLabels:
+      app: bank-frontend
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - ipBlock: { cidr: 130.211.0.0/22 }
+        - ipBlock: { cidr: 35.191.0.0/16 }
+      ports:
+        - { protocol: TCP, port: 8080 }

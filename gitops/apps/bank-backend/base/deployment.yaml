@@ -1,0 +1,126 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: bank-backend
+automountServiceAccountToken: false
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: bank-backend
+  labels:
+    app: bank-backend
+    tags.datadoghq.com/service: bank-backend
+spec:
+  replicas: 2
+  revisionHistoryLimit: 5
+  selector:
+    matchLabels:
+      app: bank-backend
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  template:
+    metadata:
+      labels:
+        app: bank-backend
+        tags.datadoghq.com/service: bank-backend
+      annotations:
+        # Datadog: scrape Prometheus metrics from the internal actuator port, collect logs
+        ad.datadoghq.com/backend.checks: |
+          {"openmetrics": {"init_config": {}, "instances": [{
+            "openmetrics_endpoint": "http://%%host%%:8081/actuator/prometheus",
+            "namespace": "bank",
+            "metrics": ["http_server_requests_seconds.*", "jvm_.*", "hikaricp_.*", "process_.*", "tomcat_.*", "spring_security_.*"]}]}}
+        ad.datadoghq.com/backend.logs: '[{"source": "java", "service": "bank-backend"}]'
+    spec:
+      serviceAccountName: bank-backend
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 45
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: topology.kubernetes.io/zone
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app: bank-backend
+      containers:
+        - name: backend
+          image: bank-backend   # set per overlay (digest) by CI / promotion
+          ports:
+            - name: http
+              containerPort: 8080
+            - name: management
+              containerPort: 8081
+          envFrom:
+            - configMapRef:
+                name: bank-backend-config
+            - secretRef:
+                name: bank-backend   # ExternalSecret: DB URL/user/password + JWT key
+          startupProbe:
+            httpGet: { path: /actuator/health/liveness, port: management }
+            periodSeconds: 10
+            failureThreshold: 30
+          livenessProbe:
+            httpGet: { path: /actuator/health/liveness, port: management }
+            periodSeconds: 15
+            failureThreshold: 3
+          readinessProbe:
+            httpGet: { path: /actuator/health/readiness, port: management }
+            periodSeconds: 10
+            failureThreshold: 3
+          lifecycle:
+            preStop:
+              exec:
+                command: ["sleep", "10"]
+          resources:
+            requests:
+              cpu: 250m
+              memory: 768Mi
+            limits:
+              memory: 1Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: 256Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: bank-backend
+  labels:
+    app: bank-backend
+spec:
+  selector:
+    app: bank-backend
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: bank-backend
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app: bank-backend

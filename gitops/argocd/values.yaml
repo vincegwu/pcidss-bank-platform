@@ -1,0 +1,65 @@
+# argo/argo-cd 10.18.3 (Argo CD v3.6.2). Installed once by gitops/bootstrap/install-argocd.sh,
+# afterwards Argo CD manages itself (Application "argocd").
+# Not exposed to the internet: use `kubectl port-forward svc/argocd-server -n argocd 8080:443`
+# through the IAM-authenticated GKE DNS endpoint.
+global:
+  domain: localhost:8080
+configs:
+  params:
+    server.insecure: false
+  cm:
+    url: https://localhost:8080
+    exec.enabled: "false"
+    timeout.reconciliation: 180s
+    # app-of-apps sync waves need Application health
+    resource.customizations.health.argoproj.io_Application: |
+      hs = {}
+      hs.status = "Progressing"
+      hs.message = ""
+      if obj.status ~= nil and obj.status.health ~= nil then
+        hs.status = obj.status.health.status
+        if obj.status.health.message ~= nil then
+          hs.message = obj.status.health.message
+        end
+      end
+      return hs
+    dex.config: |
+      connectors:
+        - type: github
+          id: github
+          name: GitHub
+          config:
+            clientID: $argocd-dex-github:clientID
+            clientSecret: $argocd-dex-github:clientSecret
+            orgs:
+              - name: __GITHUB_ORG__
+  rbac:
+    policy.default: role:readonly
+    scopes: "[groups]"
+    policy.csv: |
+      g, __GITHUB_ORG__:platform-admins, role:admin
+      g, __GITHUB_ORG__:developers, role:readonly
+controller:
+  resources:
+    requests: { cpu: 250m, memory: 512Mi }
+    limits: { memory: 1Gi }
+repoServer:
+  resources:
+    requests: { cpu: 100m, memory: 256Mi }
+    limits: { memory: 512Mi }
+server:
+  resources:
+    requests: { cpu: 50m, memory: 128Mi }
+    limits: { memory: 256Mi }
+dex:
+  resources:
+    requests: { cpu: 10m, memory: 32Mi }
+    limits: { memory: 128Mi }
+redis:
+  resources:
+    requests: { cpu: 50m, memory: 64Mi }
+    limits: { memory: 256Mi }
+applicationSet:
+  replicas: 1
+notifications:
+  enabled: false

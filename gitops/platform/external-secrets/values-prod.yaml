@@ -1,0 +1,6 @@
+replicaCount: 2
+serviceAccount:
+  annotations:
+    iam.gke.io/gcp-service-account: external-secrets-prod@__PROD_PROJECT_ID__.iam.gserviceaccount.com
+webhook:
+  replicaCount: 2

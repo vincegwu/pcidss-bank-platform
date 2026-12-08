@@ -1,0 +1,4 @@
+configs:
+  cm:
+    # dev only: local admin for quick access (password: argocd-initial-admin-secret)
+    admin.enabled: "true"

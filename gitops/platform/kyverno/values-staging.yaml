@@ -1,0 +1,6 @@
+admissionController:
+  replicas: 1
+  rbac:
+    serviceAccount:
+      annotations:
+        iam.gke.io/gcp-service-account: kyverno-staging@__STAGING_PROJECT_ID__.iam.gserviceaccount.com

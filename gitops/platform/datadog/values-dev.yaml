@@ -1,0 +1,7 @@
+datadog:
+  clusterName: bank-dev
+  tags:
+    - env:dev
+    - compliance:pci-dss
+clusterAgent:
+  replicas: 1

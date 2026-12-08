@@ -1,0 +1,35 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../base
+  - hpa.yaml
+labels:
+  - pairs:
+      tags.datadoghq.com/env: staging
+    includeSelectors: false
+    includeTemplates: true
+# image is updated by CI (dev) or by the promote workflow (staging/prod) -- by digest
+images:
+  - name: bank-backend
+    newName: us-central1-docker.pkg.dev/__SHARED_PROJECT_ID__/bank/bank-backend
+    newTag: not-built-yet
+replicas:
+  - name: bank-backend
+    count: 2
+configMapGenerator:
+  - name: bank-backend-config
+    behavior: merge
+    literals:
+      - APP_CORS_ALLOWED_ORIGINS=https://staging.bank.berryexcel.online
+      - TRACING_SAMPLING_PROBABILITY=0.5
+patches:
+  - target: { kind: GCPBackendPolicy, name: bank-backend }
+    patch: |-
+      - op: replace
+        path: /spec/default/securityPolicy
+        value: bank-staging-waf
+  - target: { kind: NetworkPolicy, name: bank-backend }
+    patch: |-
+      - op: replace
+        path: /spec/egress/0/to/0/ipBlock/cidr
+        value: 10.32.0.0/20

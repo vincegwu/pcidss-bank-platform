@@ -1,0 +1,23 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../base
+patches:
+  - target: { kind: Gateway, name: bank }
+    patch: |-
+      - op: replace
+        path: /metadata/annotations/networking.gke.io~1certmap
+        value: bank-prod-certmap
+      - op: replace
+        path: /spec/addresses/0/value
+        value: bank-prod-ip
+  - target: { kind: GCPGatewayPolicy, name: bank }
+    patch: |-
+      - op: replace
+        path: /spec/default/sslPolicy
+        value: bank-prod-ssl
+  - target: { kind: HTTPRoute }
+    patch: |-
+      - op: replace
+        path: /spec/hostnames
+        value: ["bank.berryexcel.online"]

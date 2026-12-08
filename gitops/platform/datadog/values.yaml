@@ -1,0 +1,38 @@
+# datadog/datadog 3.276.0 -- metrics, logs, Kubernetes state, orchestrator explorer.
+# Traces go to Zipkin (Micrometer Tracing); Datadog shows metrics + logs with trace ids.
+datadog:
+  site: us5.datadoghq.com
+  apiKeyExistingSecret: datadog-secret   # synced by External Secrets (platform/config)
+  kubeStateMetricsCore:
+    enabled: true
+  orchestratorExplorer:
+    enabled: true
+  # collect logs ONLY from containers that opt in with ad.datadoghq.com/<c>.logs
+  # (keeps unreviewed output -- potentially sensitive -- out of Datadog)
+  logs:
+    enabled: true
+    containerCollectAll: false
+  # scrape Prometheus endpoints declared via ad.datadoghq.com/<c>.checks annotations
+  prometheusScrape:
+    enabled: false
+  apm:
+    instrumentation:
+      enabled: false
+  networkMonitoring:
+    enabled: false
+clusterAgent:
+  enabled: true
+  replicas: 1
+  tokenExistingSecret: datadog-secret
+  # no APM library injection -> no extra admission webhook in the CDE
+  admissionController:
+    enabled: false
+  resources:
+    requests: { cpu: 100m, memory: 200Mi }
+    limits: { memory: 400Mi }
+agents:
+  containers:
+    agent:
+      resources:
+        requests: { cpu: 100m, memory: 256Mi }
+        limits: { memory: 512Mi }

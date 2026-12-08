@@ -1,0 +1,7 @@
+datadog:
+  clusterName: bank-prod
+  tags:
+    - env:prod
+    - compliance:pci-dss
+clusterAgent:
+  replicas: 2

@@ -1,0 +1,18 @@
+# external-secrets/external-secrets 2.15.0 -- common values
+installCRDs: true
+replicaCount: 1
+serviceAccount:
+  name: external-secrets
+  # annotations.iam.gke.io/gcp-service-account is set per environment
+resources:
+  requests: { cpu: 25m, memory: 64Mi }
+  limits: { memory: 256Mi }
+webhook:
+  replicaCount: 1
+  resources:
+    requests: { cpu: 10m, memory: 32Mi }
+    limits: { memory: 128Mi }
+certController:
+  resources:
+    requests: { cpu: 10m, memory: 64Mi }
+    limits: { memory: 256Mi }

@@ -1,0 +1,22 @@
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+resources:
+  - elasticsearch.yaml
+patches:
+  - target:
+      kind: Deployment
+      name: zipkin
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/containers/0/env
+        value:
+          - { name: STORAGE_TYPE, value: elasticsearch }
+          - { name: ES_HOSTS, value: "http://zipkin-es-es-http:9200" }
+          - { name: ES_USERNAME, value: elastic }
+          - name: ES_PASSWORD
+            valueFrom:
+              secretKeyRef: { name: zipkin-es-es-elastic-user, key: elastic }
+          - { name: ES_INDEX_SHARDS, value: "1" }
+          - { name: ES_INDEX_REPLICAS, value: ES_REPLICAS_PER_ENV }
+          - { name: JAVA_OPTS, value: "-XX:MaxRAMPercentage=75 -Djava.io.tmpdir=/tmp" }
+          - { name: SELF_TRACING_ENABLED, value: "false" }

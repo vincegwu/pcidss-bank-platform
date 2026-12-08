@@ -1,0 +1,15 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: bank
+resources:
+  - deployment.yaml
+  - externalsecret.yaml
+  - networkpolicy.yaml
+  - gke-policies.yaml
+configMapGenerator:
+  - name: bank-backend-config
+    literals:
+      - ZIPKIN_ENDPOINT=http://zipkin.observability.svc.cluster.local:9411/api/v2/spans
+      - TRACING_SAMPLING_PROBABILITY=0.1
+      - LOGGING_STRUCTURED_FORMAT_CONSOLE=ecs
+      - SPRING_JPA_HIBERNATE_DDL_AUTO=update

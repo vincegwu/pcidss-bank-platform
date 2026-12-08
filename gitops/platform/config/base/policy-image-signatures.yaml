@@ -1,0 +1,41 @@
+# Supply chain: only images signed (cosign keyless) by THIS repository's release
+# workflows on main may run in the CDE. PCI DSS req. 6.3/6.5 (integrity, change control).
+apiVersion: policies.kyverno.io/v1
+kind: ImageValidatingPolicy
+metadata:
+  name: verify-bank-image-signatures
+spec:
+  validationActions: ["Deny"]
+  # also evaluate Deployments/StatefulSets/... so violations surface before pods exist
+  autogen:
+    podControllers:
+      controllers: ["deployments", "statefulsets", "daemonsets", "jobs", "cronjobs", "replicasets"]
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["pods"]
+    namespaceSelector:
+      matchLabels:
+        bank.berryexcel.online/cde: "true"
+  matchImageReferences:
+    - glob: "us-central1-docker.pkg.dev/__SHARED_PROJECT_ID__/bank/*"
+  credentials:
+    providers: ["google"]
+  attestors:
+    - name: release-workflow
+      cosign:
+        keyless:
+          identities:
+            - issuer: https://token.actions.githubusercontent.com
+              subjectRegExp: "^https://github.com/vincegwu/pcidss-bank-platform/\\.github/workflows/(backend|frontend)\\.yml@refs/heads/main$"
+  validationConfigurations:
+    required: true
+    verifyDigest: true
+    mutateDigest: false
+  validations:
+    - expression: >-
+        images.containers.map(image, verifyImageSignatures(image, [attestors["release-workflow"]])).all(e, e > 0)
+      message: "image must be signed by the vincegwu/pcidss-bank-platform release workflow on main"

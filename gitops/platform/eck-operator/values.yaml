@@ -1,0 +1,9 @@
+# elastic/eck-operator 3.5.0 -- manages the Elasticsearch cluster that stores Zipkin traces
+# (staging and prod; dev keeps traces in memory)
+installCRDs: true
+resources:
+  requests: { cpu: 50m, memory: 150Mi }
+  limits: { memory: 512Mi }
+config:
+  # operator telemetry off
+  enableTelemetry: false

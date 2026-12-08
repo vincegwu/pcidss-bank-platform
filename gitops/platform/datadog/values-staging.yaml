@@ -1,0 +1,7 @@
+datadog:
+  clusterName: bank-staging
+  tags:
+    - env:staging
+    - compliance:pci-dss
+clusterAgent:
+  replicas: 1

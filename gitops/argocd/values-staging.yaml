@@ -1,0 +1,3 @@
+configs:
+  cm:
+    admin.enabled: "false"   # GitHub SSO only (individual accounts, PCI DSS req. 8)

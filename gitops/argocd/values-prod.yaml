@@ -1,0 +1,14 @@
+configs:
+  cm:
+    admin.enabled: "false"   # GitHub SSO only (individual accounts, PCI DSS req. 8)
+# highly available control plane
+redis-ha:
+  enabled: true
+redis:
+  enabled: false
+server:
+  replicas: 2
+repoServer:
+  replicas: 2
+applicationSet:
+  replicas: 2

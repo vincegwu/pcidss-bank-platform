@@ -1,0 +1,9 @@
+# Kyverno CLI test context: labels of the bank namespace (as created by platform/config)
+apiVersion: cli.kyverno.io/v1alpha1
+kind: Value
+metadata:
+  name: values
+namespaceSelector:
+  - name: bank
+    labels:
+      bank.berryexcel.online/cde: "true"
