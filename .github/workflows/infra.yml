@@ -1,0 +1,110 @@
+name: infra
+
+# Terraform for the environments (infra/terraform/environments) + Argo CD bootstrap.
+#   PR (infra/**):      fmt, validate, security scan; plan for dev
+#   push to main:       dev: plan+apply (environment "dev")
+#                       staging, prod: plan+apply in environments with required reviewers
+#   workflow_dispatch:  any env, optional plan-only, optional Argo CD (re)bootstrap
+# Each job authenticates as the environment's own deployer SA, which trusts ONLY jobs
+# running in that GitHub environment (infra/bootstrap/bootstrap-env.sh).
+# The shared root (registry, GitHub OIDC) is applied by an owner: docs/runbooks/bootstrap.md
+on:
+  pull_request:
+    paths: ["infra/**", ".github/workflows/infra.yml"]
+  push:
+    branches: ["main"]
+    paths: ["infra/**", ".github/workflows/infra.yml"]
+  workflow_dispatch:
+    inputs:
+      env:
+        type: choice
+        options: [dev, staging, prod]
+        default: dev
+      plan_only:
+        type: boolean
+        default: true
+      bootstrap_argocd:
+        description: Force a Helm (re)install of Argo CD (normally it upgrades itself from git)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+env:
+  TF_IN_AUTOMATION: "true"
+  TF_VERSION: "1.9.8"
+  TRIVY_VERSION: "0.57.1"
+
+jobs:
+  checks:
+    name: fmt, validate, IaC scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+      - run: terraform fmt -check -recursive -diff infra/terraform
+      - name: validate (backend disabled)
+        run: |
+          for root in infra/terraform/shared infra/terraform/environments; do
+            (cd "$root" && terraform init -backend=false -input=false >/dev/null && terraform validate -no-color)
+          done
+      - name: IaC misconfiguration scan (Trivy)
+        run: |
+          docker run --rm -v "$PWD:/src:ro" aquasec/trivy:"${TRIVY_VERSION}" config \
+            --ignorefile /src/.trivyignore --exit-code 1 --severity HIGH,CRITICAL /src/infra/terraform
+      - name: Shell scripts
+        run: shellcheck infra/bootstrap/*.sh gitops/bootstrap/*.sh .github/scripts/*.sh
+
+  plan-dev:
+    name: plan (dev)
+    if: github.event_name == 'pull_request'
+    needs: checks
+    uses: ./.github/workflows/terraform-env.yml
+    with:
+      env: dev
+      apply: false
+    secrets: inherit
+
+  deploy-dev:
+    name: dev
+    if: github.event_name == 'push'
+    needs: checks
+    uses: ./.github/workflows/terraform-env.yml
+    with:
+      env: dev
+      apply: true
+    secrets: inherit
+
+  deploy-staging:
+    name: staging
+    if: github.event_name == 'push'
+    needs: deploy-dev
+    uses: ./.github/workflows/terraform-env.yml
+    with:
+      env: staging
+      apply: true
+    secrets: inherit
+
+  deploy-prod:
+    name: prod
+    if: github.event_name == 'push'
+    needs: deploy-staging
+    uses: ./.github/workflows/terraform-env.yml
+    with:
+      env: prod
+      apply: true
+    secrets: inherit
+
+  manual:
+    name: manual (${{ inputs.env }})
+    if: github.event_name == 'workflow_dispatch'
+    needs: checks
+    uses: ./.github/workflows/terraform-env.yml
+    with:
+      env: ${{ inputs.env }}
+      apply: ${{ !inputs.plan_only }}
+      bootstrap_argocd: ${{ inputs.bootstrap_argocd }}
+    secrets: inherit

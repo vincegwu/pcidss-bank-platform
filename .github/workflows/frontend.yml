@@ -1,0 +1,125 @@
+name: frontend
+
+# Same pipeline as backend.yml for the React app (served by unprivileged nginx).
+on:
+  pull_request:
+    paths: ["apps/frontend/**", ".github/workflows/frontend.yml"]
+  push:
+    branches: ["main"]
+    paths: ["apps/frontend/**", ".github/workflows/frontend.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: frontend-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  APP: bank-frontend
+  CONTEXT: apps/frontend
+  TRIVY_VERSION: "0.57.1"
+
+jobs:
+  test:
+    name: Lint, test & build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: apps/frontend/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npx eslint --ext .js,.jsx --max-warnings 0 src
+      - run: npm test -- --watchAll=false
+      - run: npm run build
+
+  image:
+    name: Build, scan${{ github.event_name == 'push' && ', sign & publish' || '' }}
+    runs-on: ubuntu-latest
+    needs: test
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      digest: ${{ steps.push.outputs.digest }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build (local)
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{ env.CONTEXT }}
+          load: true
+          tags: ${{ env.APP }}:scan
+          cache-from: type=gha,scope=${{ env.APP }}
+          cache-to: type=gha,mode=max,scope=${{ env.APP }}
+
+      - name: Vulnerability scan (Trivy)
+        run: |
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
+            aquasec/trivy:"${TRIVY_VERSION}" image --exit-code 1 --ignore-unfixed \
+            --severity HIGH,CRITICAL --no-progress "${APP}:scan"
+
+      - name: Authenticate to GCP (image publisher, main only)
+        if: github.event_name == 'push'
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_CI_IMAGES_SA }}
+
+      - name: Configure Docker for Artifact Registry
+        if: github.event_name == 'push'
+        run: gcloud auth configure-docker "${REGISTRY%%/*}" --quiet
+        env:
+          REGISTRY: ${{ vars.REGISTRY }}
+
+      - name: Push (SBOM + provenance attestations)
+        id: push
+        if: github.event_name == 'push'
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{ env.CONTEXT }}
+          push: true
+          tags: ${{ vars.REGISTRY }}/${{ env.APP }}:${{ github.sha }}
+          sbom: true
+          provenance: mode=max
+          cache-from: type=gha,scope=${{ env.APP }}
+
+      - uses: sigstore/cosign-installer@v3
+        if: github.event_name == 'push'
+        with:
+          cosign-release: v2.4.1
+
+      - name: Sign image
+        if: github.event_name == 'push'
+        run: cosign sign --yes "${{ vars.REGISTRY }}/${APP}@${{ steps.push.outputs.digest }}"
+
+  deploy-dev:
+    name: Pin dev overlay to the new digest
+    runs-on: ubuntu-latest
+    needs: image
+    if: github.event_name == 'push'
+    permissions:
+      contents: write
+    concurrency:
+      group: gitops-write
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - name: Update gitops/apps/bank-frontend/overlays/dev
+        env:
+          IMAGE: ${{ vars.REGISTRY }}/${{ env.APP }}
+          DIGEST: ${{ needs.image.outputs.digest }}
+        run: bash .github/scripts/set-image.sh "$APP" dev "$IMAGE" "$DIGEST"
+      - name: Commit
+        env:
+          DIGEST: ${{ needs.image.outputs.digest }}
+        run: |
+          bash .github/scripts/git-push.sh "deploy(dev): ${APP}@${DIGEST} [skip ci]"

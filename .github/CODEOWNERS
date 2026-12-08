@@ -1,0 +1,16 @@
+# Reviews required before merge (enable "Require review from Code Owners" on main).
+# Replace @vincegwu with teams, e.g. @org/platform-team, @org/security, @org/release-managers.
+
+*                                       @vincegwu
+
+# infrastructure and cluster baseline: platform + security
+/infra/                                 @vincegwu
+/gitops/platform/                       @vincegwu
+/gitops/argocd/                         @vincegwu
+/gitops/clusters/                       @vincegwu
+/.github/                               @vincegwu
+
+# releases: what runs in staging/prod changes only with release-manager approval
+/gitops/apps/*/overlays/staging/        @vincegwu
+/gitops/apps/*/overlays/prod/           @vincegwu
+/infra/terraform/environments/envs/prod.tfvars  @vincegwu

@@ -1,0 +1,84 @@
+name: promote
+
+# Promotes the EXACT image digest running in one environment to the next one by opening
+# a pull request. Nothing is rebuilt (build once, deploy many). Merging the PR is the
+# release approval: CODEOWNERS must review staging/prod overlays (PCI DSS req. 6.5.1).
+on:
+  workflow_dispatch:
+    inputs:
+      app:
+        description: Application
+        type: choice
+        options: [bank-backend, bank-frontend, both]
+        default: both
+      from:
+        description: Source environment
+        type: choice
+        options: [dev, staging]
+        default: dev
+      to:
+        description: Target environment
+        type: choice
+        options: [staging, prod]
+        default: staging
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  promote:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate path
+        run: |
+          case "${{ inputs.from }}->${{ inputs.to }}" in
+            dev-\>staging|staging-\>prod) ;;
+            *) echo "::error::only dev->staging and staging->prod are allowed"; exit 1 ;;
+          esac
+
+      - uses: actions/checkout@v4
+
+      - name: Copy digests
+        id: copy
+        env:
+          FROM: ${{ inputs.from }}
+          TO: ${{ inputs.to }}
+          SELECTION: ${{ inputs.app }}
+        run: |
+          apps="bank-backend bank-frontend"
+          [ "$SELECTION" != "both" ] && apps="$SELECTION"
+          summary=""
+          for app in $apps; do
+            src="gitops/apps/${app}/overlays/${FROM}/kustomization.yaml"
+            image=$(APP="$app" yq '.images[] | select(.name == strenv(APP)) | .newName' "$src")
+            digest=$(APP="$app" yq '.images[] | select(.name == strenv(APP)) | .digest' "$src")
+            if [ -z "$digest" ] || [ "$digest" = "null" ]; then
+              echo "::error::${app} has no pinned digest in ${FROM}"; exit 1
+            fi
+            bash .github/scripts/set-image.sh "$app" "$TO" "$image" "$digest"
+            summary="${summary}- \`${app}\`: \`${digest}\`"$'\n'
+          done
+          {
+            echo "summary<<EOF"
+            echo "$summary"
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Open pull request
+        uses: peter-evans/create-pull-request@v7
+        with:
+          branch: promote/${{ inputs.to }}/${{ github.run_number }}
+          commit-message: "promote(${{ inputs.to }}): ${{ inputs.app }} from ${{ inputs.from }}"
+          title: "Promote ${{ inputs.app }}: ${{ inputs.from }} -> ${{ inputs.to }}"
+          labels: promotion, ${{ inputs.to }}
+          body: |
+            Promotes the image digests verified in **${{ inputs.from }}** to **${{ inputs.to }}**.
+
+            ${{ steps.copy.outputs.summary }}
+            Checklist before approving:
+            - [ ] ${{ inputs.from }} is healthy (Argo CD, Datadog monitors, error rate, Zipkin latency)
+            - [ ] change ticket / release notes linked
+            - [ ] for prod: approved by someone other than the author (separation of duties)
+
+            Merging deploys automatically through Argo CD. Rollback = revert this PR.

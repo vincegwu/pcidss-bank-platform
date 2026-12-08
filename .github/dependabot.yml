@@ -1,0 +1,28 @@
+# Keeps every pinned dependency current (PCI DSS req. 6.3.3). Image digests of the bank
+# apps are managed by the release pipeline, not here.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }
+    groups:
+      actions: { patterns: ["*"] }
+
+  - package-ecosystem: maven
+    directory: /apps/backend
+    schedule: { interval: weekly }
+    groups:
+      spring: { patterns: ["org.springframework*", "io.micrometer*", "io.zipkin*"] }
+
+  - package-ecosystem: npm
+    directory: /apps/frontend
+    schedule: { interval: weekly }
+    open-pull-requests-limit: 10
+
+  - package-ecosystem: docker
+    directories: ["/apps/backend", "/apps/frontend"]
+    schedule: { interval: weekly }
+
+  - package-ecosystem: terraform
+    directories: ["/infra/terraform/environments", "/infra/terraform/shared"]
+    schedule: { interval: weekly }
