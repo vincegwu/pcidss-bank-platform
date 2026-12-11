@@ -201,7 +201,7 @@ feature branch ─► PR ─► CI (tests, scans, validation) ─► review ─�
 |---|---|---|---|
 | URL | https://dev.bank.berryexcel.online | https://staging.bank.berryexcel.online | https://bank.berryexcel.online |
 | Purpose | integration, fast feedback | production-like verification | live customers |
-| GCP project / cluster | own / `bank-dev` (zonal) | own / `bank-staging` (zonal) | own / `bank-prod` (**regional**) |
+| GCP project / cluster | own / `bank-dev` (zonal, Spot nodes) | own / `bank-staging` (zonal) | own / `bank-prod` (**regional**) |
 | Database | zonal | zonal | **regional HA**, 30 backups |
 | Replicas | 1 | 2–4 | 3–10 |
 | Trace sampling | 100 % | 50 % | 10 % |

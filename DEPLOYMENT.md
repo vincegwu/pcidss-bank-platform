@@ -388,7 +388,8 @@ Until CI publishes signed images, the bank apps show `not-built-yet` and stay
 | | dev | staging | prod |
 |---|---|---|---|
 | Cluster | `bank-dev`, zonal `us-central1-a` | `bank-staging`, zonal `us-central1-a` | `bank-prod`, **regional** `us-central1` |
-| Nodes | e2-standard-2 · 1–3/zone · 2 zones | e2-standard-4 · 1–3/zone · 2 zones | e2-standard-4 · 1–4/zone · 3 zones |
+| Nodes | e2-standard-2 **Spot** · 1–3 · 1 zone · 30 GB disk | e2-standard-4 · 1–3/zone · 2 zones · 50 GB disk | e2-standard-4 · 1–4/zone · 3 zones · 50 GB disk |
+| VPC flow logs | 5-min aggregation · 10 % sampling | 5-s aggregation · 50 % sampling | 5-s aggregation · 100 % sampling |
 | Cloud SQL | `db-custom-1-3840`, zonal, 7 backups | `db-custom-2-7680`, zonal, 14 backups | `db-custom-2-7680`, **regional HA**, 30 backups |
 | App replicas | 1 | 2–4 (HPA) | 3–10 (HPA) |
 | Zipkin storage | memory | Elasticsearch ×1 | Elasticsearch ×3 |

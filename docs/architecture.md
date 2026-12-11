@@ -6,7 +6,8 @@
 |---|---|---|---|
 | GCP project | own project | own project | own project (the CDE) |
 | GKE control plane | zonal | zonal | **regional** (3 zones) |
-| Nodes | e2-standard-2, 1–3 per zone, 2 zones | e2-standard-4, 1–3 per zone, 2 zones | e2-standard-4, 1–4 per zone, 3 zones |
+| Nodes | e2-standard-2 **Spot**, 1–3, 1 zone | e2-standard-4, 1–3 per zone, 2 zones | e2-standard-4, 1–4 per zone, 3 zones |
+| VPC flow logs | 5-min aggregation, 10 % sampling | 5-s aggregation, 50 % sampling | 5-s aggregation, 100 % sampling |
 | Cloud SQL (MySQL 8) | zonal, 7 backups | zonal, 14 backups | **regional HA**, 30 backups, PITR |
 | Replicas (backend / frontend) | 1 / 1 | 2–4 (HPA) | 3–10 (HPA) |
 | Trace storage | in memory | Elasticsearch, 1 node | Elasticsearch, 3 nodes |
@@ -19,6 +20,12 @@
 All three environments come from the same Terraform root and the same Kustomize bases.
 Only `envs/<env>.tfvars` and `overlays/<env>` differ, so staging is a faithful rehearsal
 of prod.
+
+Dev is tuned for cost: one zone, Spot VMs (Google may preempt a node at any time, so dev
+can be briefly unavailable), 30 GB node disks and coarser VPC flow logs. Dev is outside
+the cardholder data environment; Spot VMs are never used in prod. The Terraform inputs
+are `node_spot`, `node_disk_size_gb` and `flow_log_aggregation_interval`, all defaulting
+to the staging/prod values.
 
 Network ranges don't overlap, so the environments can be peered later:
 
