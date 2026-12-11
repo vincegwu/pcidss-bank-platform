@@ -45,6 +45,8 @@ module "network" {
   master_ipv4_cidr_block = var.master_ipv4_cidr_block
   node_network_tag       = local.node_network_tag
   flow_log_sampling      = var.flow_log_sampling
+
+  flow_log_aggregation_interval = var.flow_log_aggregation_interval
 }
 
 module "gke" {
@@ -64,6 +66,8 @@ module "gke" {
   machine_type               = var.node_machine_type
   node_min_per_zone          = var.node_min_per_zone
   node_max_per_zone          = var.node_max_per_zone
+  spot                       = var.node_spot
+  disk_size_gb               = var.node_disk_size_gb
   deletion_protection        = var.deletion_protection
   secrets_encryption_kms_key = var.secrets_encryption_kms_key
 }

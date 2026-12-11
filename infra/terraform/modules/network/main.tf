@@ -57,6 +57,20 @@ variable "flow_log_sampling" {
   default     = 0.5
 }
 
+variable "flow_log_aggregation_interval" {
+  description = "VPC flow log aggregation interval; longer intervals mean far fewer log entries"
+  type        = string
+  default     = "INTERVAL_5_SEC"
+
+  validation {
+    condition = contains([
+      "INTERVAL_5_SEC", "INTERVAL_30_SEC", "INTERVAL_1_MIN",
+      "INTERVAL_5_MIN", "INTERVAL_10_MIN", "INTERVAL_15_MIN",
+    ], var.flow_log_aggregation_interval)
+    error_message = "Invalid flow log aggregation interval."
+  }
+}
+
 resource "google_compute_network" "main" {
   name                            = "bank-${var.env}-vpc"
   routing_mode                    = "REGIONAL"
@@ -82,7 +96,7 @@ resource "google_compute_subnetwork" "nodes" {
   }
 
   log_config {
-    aggregation_interval = "INTERVAL_5_SEC"
+    aggregation_interval = var.flow_log_aggregation_interval
     flow_sampling        = var.flow_log_sampling
     metadata             = "INCLUDE_ALL_METADATA"
   }
