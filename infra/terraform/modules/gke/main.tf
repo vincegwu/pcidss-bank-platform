@@ -98,8 +98,28 @@ variable "release_channel" {
   default = "REGULAR"
 }
 
+variable "spot" {
+  description = "Spot VMs for the node pool (60-91% cheaper, can be preempted). Non-CDE environments only."
+  type        = bool
+  default     = false
+}
+
+variable "disk_size_gb" {
+  description = "Boot disk size of each node"
+  type        = number
+  default     = 50
+}
+
 data "google_project" "this" {
   project_id = var.project_id
+}
+
+locals {
+  # A zonal cluster always places nodes in its own zone; node_locations only ADDS zones.
+  # The pool's zones are pinned explicitly because node_locations is Optional+Computed:
+  # removing a zone from the cluster-level list is not applied on its own.
+  is_zonal       = length(split("-", var.location)) == 3
+  pool_locations = local.is_zonal ? distinct(concat([var.location], var.node_locations)) : var.node_locations
 }
 
 # ---------------------------------------------------------------- node identity
@@ -243,6 +263,7 @@ resource "google_container_node_pool" "general" {
   name               = "general"
   location           = var.location
   cluster            = google_container_cluster.this.name
+  node_locations     = local.pool_locations
   initial_node_count = var.node_min_per_zone
 
   autoscaling {
@@ -262,7 +283,8 @@ resource "google_container_node_pool" "general" {
 
   node_config {
     machine_type    = var.machine_type
-    disk_size_gb    = 50
+    spot            = var.spot
+    disk_size_gb    = var.disk_size_gb
     disk_type       = "pd-balanced"
     image_type      = "COS_CONTAINERD"
     service_account = google_service_account.nodes.email

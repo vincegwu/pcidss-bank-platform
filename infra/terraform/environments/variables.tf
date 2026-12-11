@@ -62,8 +62,24 @@ variable "flow_log_sampling" {
   default = 0.5
 }
 
+variable "flow_log_aggregation_interval" {
+  type    = string
+  default = "INTERVAL_5_SEC"
+}
+
 variable "node_machine_type" {
   type = string
+}
+
+variable "node_spot" {
+  description = "Spot VMs for the node pool -- never for prod (cardholder data environment)"
+  type        = bool
+  default     = false
+}
+
+variable "node_disk_size_gb" {
+  type    = number
+  default = 50
 }
 
 variable "node_min_per_zone" {
