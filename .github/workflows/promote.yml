@@ -37,7 +37,7 @@ jobs:
             *) echo "::error::only dev->staging and staging->prod are allowed"; exit 1 ;;
           esac
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Copy digests
         id: copy
